@@ -1,14 +1,11 @@
 import {
   type CommerceEngineDefinitionOptions,
   defineBreadcrumbManager,
-  defineCart,
-  defineContext,
   defineDidYouMean,
   defineFacetGenerator,
   defineInstantProducts,
   defineNotifyTrigger,
   definePagination,
-  defineParameterManager,
   defineProductList,
   defineProductView,
   defineQueryTrigger,
@@ -20,7 +17,7 @@ import {
   defineStandaloneSearchBox,
   defineSummary,
   getSampleCommerceEngineConfiguration,
-} from '@coveo/headless-react/ssr-commerce';
+} from '@coveo/headless-react/ssr-commerce-next';
 
 export default {
   // By default, the logger level is set to 'warn'. This level may not provide enough information for some server-side errors. To get more detailed error messages, set the logger level to a more verbose level, such as 'debug'.
@@ -46,9 +43,7 @@ export default {
         slotId: 'ff5d8804-d398-4dd5-b68c-6a729c66454b',
       },
     }),
-    cart: defineCart(),
     searchBox: defineSearchBox(),
-    context: defineContext(),
     recentQueriesList: defineRecentQueriesList(),
     notifyTrigger: defineNotifyTrigger(),
     queryTrigger: defineQueryTrigger(),
@@ -61,7 +56,6 @@ export default {
     sort: defineSort(),
     productView: defineProductView(),
     didYouMean: defineDidYouMean(),
-    parameterManager: defineParameterManager(),
     facetGenerator: defineFacetGenerator(),
     breadcrumbManager: defineBreadcrumbManager(),
   },

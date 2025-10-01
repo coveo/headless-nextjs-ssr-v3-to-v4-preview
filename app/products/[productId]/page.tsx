@@ -14,6 +14,7 @@ import {
 } from '@/lib/commerce-engine';
 import {NextJsNavigatorContext} from '@/lib/navigatorContextProvider';
 import {defaultContext} from '@/utils/context';
+import type {ContextOptions} from '../../../../../../packages/headless/dist/definitions/controllers/commerce/context/headless-context';
 
 export default async function ProductDescriptionPage({
   params,
@@ -24,42 +25,34 @@ export default async function ProductDescriptionPage({
 }) {
   // Sets the navigator context provider to use the newly created `navigatorContext` before fetching the app static state
   const navigatorContext = new NextJsNavigatorContext(await headers());
-  standaloneEngineDefinition.setNavigatorContextProvider(
-    () => navigatorContext
-  );
 
   // Fetches the cart items from an external service
   const items = await externalCartAPI.getCart();
   const {productId} = await params;
+
+  // Define the context options for listing and recommendations
+  const context: ContextOptions = {
+    language: defaultContext.language,
+    country: defaultContext.country,
+    currency: defaultContext.currency,
+    view: {
+      url: `https://sports.barca.group/products/${productId}`,
+    },
+  };
+
   // Fetches the static state of the app with initial state (when applicable)
   const staticState = await standaloneEngineDefinition.fetchStaticState({
-    controllers: {
-      cart: {initialState: {items}},
-      context: {
-        language: defaultContext.language,
-        country: defaultContext.country,
-        currency: defaultContext.currency,
-        view: {
-          url: `https://sports.barca.group/products/${productId}`,
-        },
-      },
-    },
+    cart: {items},
+    context,
+    navigatorContext: navigatorContext.marshal,
   });
 
   const recsStaticState = await recommendationEngineDefinition.fetchStaticState(
     {
-      controllers: {
-        viewedTogether: {enabled: true, productId},
-        cart: {initialState: {items}},
-        context: {
-          language: defaultContext.language,
-          country: defaultContext.country,
-          currency: defaultContext.currency,
-          view: {
-            url: `https://sports.barca.group/products/${productId}`,
-          },
-        },
-      },
+      cart: {items},
+      context,
+      navigatorContext: navigatorContext.marshal,
+      recommendations: ['viewedTogether'],
     }
   );
 
@@ -70,10 +63,7 @@ export default async function ProductDescriptionPage({
     : (resolvedSearchParams.name ?? productId);
 
   return (
-    <StandaloneProvider
-      staticState={staticState}
-      navigatorContext={navigatorContext.marshal}
-    >
+    <StandaloneProvider staticState={staticState}>
       <h2>Product description page</h2>
       <ContextDropdown />
       <StandaloneSearchBox />
@@ -83,10 +73,7 @@ export default async function ProductDescriptionPage({
       </p>
       <br />
 
-      <RecommendationProvider
-        staticState={recsStaticState}
-        navigatorContext={navigatorContext.marshal}
-      >
+      <RecommendationProvider staticState={recsStaticState}>
         <ViewedTogether />
       </RecommendationProvider>
     </StandaloneProvider>

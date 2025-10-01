@@ -1,4 +1,4 @@
-import type {NavigatorContext} from '@coveo/headless-react/ssr-commerce';
+import type {NavigatorContext} from '@coveo/headless-react/ssr-commerce-next';
 import type {ReadonlyHeaders} from 'next/dist/server/web/spec-extension/adapters/headers';
 
 /**

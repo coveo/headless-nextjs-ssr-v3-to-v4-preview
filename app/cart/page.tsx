@@ -1,3 +1,4 @@
+import type {ContextOptions} from '@coveo/headless-react/ssr-commerce-next';
 import {headers} from 'next/headers';
 import * as externalCartAPI from '@/actions/external-cart-api';
 import Cart from '@/components/cart';
@@ -18,58 +19,42 @@ import {defaultContext} from '@/utils/context';
 export default async function Search() {
   // Sets the navigator context provider to use the newly created `navigatorContext` before fetching the app static state
   const navigatorContext = new NextJsNavigatorContext(await headers());
-  standaloneEngineDefinition.setNavigatorContextProvider(
-    () => navigatorContext
-  );
 
   // Fetches the cart items from an external service
   const items = await externalCartAPI.getCart();
 
+  // Define the context options for listing and recommendations
+  const context: ContextOptions = {
+    language: defaultContext.language,
+    country: defaultContext.country,
+    currency: defaultContext.currency,
+    view: {
+      url: 'https://sports.barca.group/cart',
+    },
+  };
+
   // Fetches the static state of the app with initial state (when applicable)
   const staticState = await standaloneEngineDefinition.fetchStaticState({
-    controllers: {
-      cart: {initialState: {items}},
-      context: {
-        language: defaultContext.language,
-        country: defaultContext.country,
-        currency: defaultContext.currency,
-        view: {
-          url: 'https://sports.barca.group/cart',
-        },
-      },
-    },
+    cart: {items},
+    context,
+    navigatorContext: navigatorContext.marshal,
   });
 
   const recsStaticState = await recommendationEngineDefinition.fetchStaticState(
     {
-      controllers: {
-        popularBought: {enabled: true},
-        popularViewed: {enabled: true},
-        cart: {initialState: {items}},
-        context: {
-          language: defaultContext.language,
-          country: defaultContext.country,
-          currency: defaultContext.currency,
-          view: {
-            url: 'https://sports.barca.group/cart',
-          },
-        },
-      },
+      cart: {items},
+      context,
+      navigatorContext: navigatorContext.marshal,
+      recommendations: ['popularBought', 'popularViewed'],
     }
   );
   return (
-    <StandaloneProvider
-      staticState={staticState}
-      navigatorContext={navigatorContext.marshal}
-    >
+    <StandaloneProvider staticState={staticState}>
       <div style={{display: 'flex', flexDirection: 'column'}}>
         <ContextDropdown />
         <StandaloneSearchBox />
         <Cart />
-        <RecommendationProvider
-          staticState={recsStaticState}
-          navigatorContext={navigatorContext.marshal}
-        >
+        <RecommendationProvider staticState={recsStaticState}>
           <PopularBought />
         </RecommendationProvider>
       </div>

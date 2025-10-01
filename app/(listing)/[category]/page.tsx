@@ -1,4 +1,7 @@
-import {buildParameterSerializer} from '@coveo/headless-react/ssr-commerce';
+import {
+  buildParameterSerializer,
+  type ContextOptions,
+} from '@coveo/headless-react/ssr-commerce-next';
 import {headers} from 'next/headers';
 import {notFound} from 'next/navigation';
 import * as externalCartAPI from '@/actions/external-cart-api';
@@ -51,7 +54,6 @@ export default async function Listing({
 
   // Sets the navigator context provider to use the newly created `navigatorContext` before fetching the app static state
   const navigatorContext = new NextJsNavigatorContext(await headers());
-  listingEngineDefinition.setNavigatorContextProvider(() => navigatorContext);
 
   const {deserialize} = buildParameterSerializer();
   const parameters = deserialize(await searchParams);
@@ -59,45 +61,35 @@ export default async function Listing({
   // Fetches the cart items from an external service
   const items = await externalCartAPI.getCart();
 
+  // Define the context options for listing and recommendations
+  const context: ContextOptions = {
+    language: defaultContext.language,
+    country: defaultContext.country,
+    currency: defaultContext.currency,
+    view: {
+      url: `https://sports.barca.group/browse/promotions/${category}`,
+    },
+  };
+
   // Fetches the static state of the app with initial state (when applicable)
   const staticState = await listingEngineDefinition.fetchStaticState({
-    controllers: {
-      cart: {initialState: {items}},
-      context: {
-        language: defaultContext.language,
-        country: defaultContext.country,
-        currency: defaultContext.currency,
-        view: {
-          url: `https://sports.barca.group/browse/promotions/${category}`,
-        },
-      },
-      parameterManager: {initialState: {parameters}},
-    },
+    cart: {items},
+    context,
+    navigatorContext: navigatorContext.marshal,
+    searchParams: parameters,
   });
 
   const recsStaticState = await recommendationEngineDefinition.fetchStaticState(
     {
-      controllers: {
-        popularBought: {enabled: true},
-        popularViewed: {enabled: true},
-        cart: {initialState: {items}},
-        context: {
-          language: defaultContext.language,
-          country: defaultContext.country,
-          currency: defaultContext.currency,
-          view: {
-            url: `https://sports.barca.group/browse/promotions/${category}`,
-          },
-        },
-      },
+      cart: {items},
+      context,
+      navigatorContext: navigatorContext.marshal,
+      recommendations: ['popularBought', 'popularViewed'],
     }
   );
 
   return (
-    <ListingProvider
-      staticState={staticState}
-      navigatorContext={navigatorContext.marshal}
-    >
+    <ListingProvider staticState={staticState}>
       <ParameterManager url={navigatorContext.location} />
       <NotifyTrigger />
       <ContextDropdown useCase="listing" />
@@ -128,10 +120,7 @@ export default async function Listing({
         </div>
 
         <div style={{flex: 4}}>
-          <RecommendationProvider
-            staticState={recsStaticState}
-            navigatorContext={navigatorContext.marshal}
-          >
+          <RecommendationProvider staticState={recsStaticState}>
             <PopularBought />
             <PopularViewed />
           </RecommendationProvider>

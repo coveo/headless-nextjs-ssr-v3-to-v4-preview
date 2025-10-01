@@ -1,4 +1,4 @@
-import type {ContextState} from '@coveo/headless-react/ssr-commerce';
+import type {ContextState} from '@coveo/headless-react/ssr-commerce-next';
 
 export const defaultContext: {
   language: string;
